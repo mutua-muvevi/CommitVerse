@@ -18,9 +18,6 @@ import { FACADE_TILE } from '../architecture/geometry-builder';
  * Browser-only (needs a canvas).
  */
 
-const PX_PER_BAY = 64;
-const PX_PER_FLOOR = 64;
-
 const createCanvas = (width: number, height: number) => {
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -56,154 +53,141 @@ const windowLight = (rng: Rng): string => {
 export interface FacadeTextureSet {
   map: Texture;
   emissiveMap: Texture;
-  roughnessMap: Texture;
+  /** Packed material map: G = roughness, B = metalness (three.js convention). */
+  ormMap: Texture;
 }
 
 export type FacadeKind = 'glass' | 'office' | 'residential';
 
-/**
- * Draws an 8-bay × 8-floor facade tile. `paint` draws one window cell into the
- * colour, emissive and roughness canvases.
- */
-const drawFacade = (
-  kind: FacadeKind,
-  anisotropy: number,
-  paint: (args: {
-    color: CanvasRenderingContext2D;
-    emissive: CanvasRenderingContext2D;
-    rough: CanvasRenderingContext2D;
+/** Facade texel density per bay / floor for each quality preset. */
+export const FACADE_RESOLUTION = { low: 32, medium: 64, high: 128 } as const;
+
+interface CellPainter {
+  (args: {
+    /** Draws a rectangle on the colour, ORM and emissive canvases at once. */
+    paint: (
+      rect: [number, number, number, number],
+      layer: { color?: number; rough?: number; metal?: number; light?: string | null },
+    ) => void;
     x: number;
     y: number;
     w: number;
     h: number;
     rng: Rng;
-  }) => void,
+  }): void;
+}
+
+/**
+ * Draws an 8-bay × 8-floor facade tile. Colours stay close to neutral grey so
+ * each building's vertex colour (its palette) tints the whole facade, and
+ * glass is near-uniform: the look comes from reflections, not from noisy
+ * per-window colours, which read as pixels from a distance.
+ */
+const drawFacade = (
+  kind: FacadeKind,
+  px: number,
+  anisotropy: number,
+  cell: CellPainter,
 ): FacadeTextureSet => {
-  const width = FACADE_TILE.bays * PX_PER_BAY;
-  const height = FACADE_TILE.floors * PX_PER_FLOOR;
+  const width = FACADE_TILE.bays * px;
+  const height = FACADE_TILE.floors * px;
   const color = createCanvas(width, height);
+  const orm = createCanvas(width, height);
   const emissive = createCanvas(width, height);
-  const rough = createCanvas(width, height);
   emissive.ctx.fillStyle = '#000';
   emissive.ctx.fillRect(0, 0, width, height);
   const rng = createRng(`facade:${kind}`);
 
+  const paint: Parameters<CellPainter>[0]['paint'] = ([rx, ry, rw, rh], layer) => {
+    if (layer.color !== undefined) {
+      color.ctx.fillStyle = grey(layer.color);
+      color.ctx.fillRect(rx, ry, rw, rh);
+    }
+    if (layer.rough !== undefined || layer.metal !== undefined) {
+      orm.ctx.fillStyle = `rgb(255,${Math.round((layer.rough ?? 1) * 255)},${Math.round((layer.metal ?? 0) * 255)})`;
+      orm.ctx.fillRect(rx, ry, rw, rh);
+    }
+    if (layer.light !== undefined) {
+      emissive.ctx.fillStyle = layer.light ?? '#000';
+      emissive.ctx.fillRect(rx, ry, rw, rh);
+    }
+  };
+
   for (let floor = 0; floor < FACADE_TILE.floors; floor += 1) {
     for (let bay = 0; bay < FACADE_TILE.bays; bay += 1) {
-      paint({
-        color: color.ctx,
-        emissive: emissive.ctx,
-        rough: rough.ctx,
-        x: bay * PX_PER_BAY,
-        // Canvas y grows downwards; texture v grows upwards. Floor 0 is the bottom row.
-        y: height - (floor + 1) * PX_PER_FLOOR,
-        w: PX_PER_BAY,
-        h: PX_PER_FLOOR,
-        rng,
-      });
+      // Canvas y grows downwards; texture v grows upwards. Floor 0 is the bottom row.
+      cell({ paint, x: bay * px, y: height - (floor + 1) * px, w: px, h: px, rng });
     }
   }
 
   return {
     map: finish(color.canvas, true, anisotropy),
     emissiveMap: finish(emissive.canvas, true, anisotropy),
-    roughnessMap: finish(rough.canvas, false, anisotropy),
+    ormMap: finish(orm.canvas, false, anisotropy),
   };
 };
 
-export const createGlassFacade = (anisotropy: number): FacadeTextureSet =>
-  drawFacade('glass', anisotropy, ({ color, emissive, rough, x, y, w, h, rng }) => {
-    const spandrel = 10;
-    // Vision glass with a soft vertical sky-reflection gradient.
-    const g = color.createLinearGradient(0, y, 0, y + h);
-    const base = rng.range(150, 190);
-    g.addColorStop(0, grey(base + 40));
-    g.addColorStop(1, grey(base));
-    color.fillStyle = g;
-    color.fillRect(x, y, w, h);
-    // Opaque spandrel panel at the slab line.
-    color.fillStyle = grey(95);
-    color.fillRect(x, y + h - spandrel, w, spandrel);
-    // Mullions.
-    color.fillStyle = grey(55);
-    color.fillRect(x, y, 3, h);
-    color.fillRect(x + w / 2 - 1, y, 2, h - spandrel);
+/** Lit window: warm or cool interior light, sometimes with blinds. */
+const litWindow = (rng: Rng, chance: number): string | null => (rng.chance(chance) ? windowLight(rng) : null);
 
-    rough.fillStyle = grey(18);
-    rough.fillRect(x, y, w, h);
-    rough.fillStyle = grey(160);
-    rough.fillRect(x, y + h - spandrel, w, spandrel);
-    rough.fillRect(x, y, 3, h);
-
-    if (rng.chance(0.32)) {
-      emissive.fillStyle = windowLight(rng);
-      emissive.fillRect(x + 3, y, w - 3, h - spandrel);
-      // Blinds partly drawn in some offices.
-      if (rng.chance(0.3)) {
-        emissive.fillStyle = 'rgba(0,0,0,0.55)';
-        emissive.fillRect(x + 3, y, w - 3, (h - spandrel) * rng.range(0.2, 0.6));
-      }
-    }
+/** Unitised curtain wall: vision glass, a slim spandrel at each slab, fine mullions. */
+export const createGlassFacade = (px: number, anisotropy: number): FacadeTextureSet =>
+  drawFacade('glass', px, anisotropy, ({ paint, x, y, w, h, rng }) => {
+    const u = w / 64;
+    const spandrel = Math.max(2, Math.round(7 * u));
+    const tone = 212 + rng.range(-3, 3);
+    paint([x, y, w, h], { color: tone, rough: 0.06, metal: 0.78, light: litWindow(rng, 0.3) });
+    // A faint vertical gradient within each pane: sky reflections are never perfectly flat.
+    paint([x, y, w, Math.round(h * 0.25)], { color: tone + 6 });
+    paint([x, y + h - spandrel, w, spandrel], { color: 168, rough: 0.22, metal: 0.8, light: null });
+    paint([x, y, Math.max(1, Math.round(2 * u)), h], { color: 140, rough: 0.35, metal: 0.95, light: null });
+    paint([x + w / 2, y, Math.max(1, Math.round(u)), h - spandrel], { color: 175, rough: 0.3, metal: 0.95 });
   });
 
-export const createOfficeFacade = (anisotropy: number): FacadeTextureSet =>
-  drawFacade('office', anisotropy, ({ color, emissive, rough, x, y, w, h, rng }) => {
-    const band = Math.round(h * 0.38);
-    // Precast concrete band.
-    color.fillStyle = grey(rng.range(222, 238));
-    color.fillRect(x, y, w, h);
-    color.fillStyle = grey(200);
-    color.fillRect(x, y + h - band, w, 2);
-    // Ribbon window.
-    const winTop = y + 4;
-    const winH = h - band - 4;
-    color.fillStyle = grey(rng.range(62, 84));
-    color.fillRect(x, winTop, w, winH);
-    color.fillStyle = grey(120);
-    color.fillRect(x + w / 2 - 1, winTop, 2, winH);
-    color.fillRect(x, winTop, 2, winH);
-
-    rough.fillStyle = grey(225);
-    rough.fillRect(x, y, w, h);
-    rough.fillStyle = grey(22);
-    rough.fillRect(x, winTop, w, winH);
-
-    if (rng.chance(0.3)) {
-      emissive.fillStyle = windowLight(rng);
-      emissive.fillRect(x + 2, winTop, w - 2, winH);
-    }
+/** Modern office: continuous ribbon glazing between slim aluminium bands. */
+export const createOfficeFacade = (px: number, anisotropy: number): FacadeTextureSet =>
+  drawFacade('office', px, anisotropy, ({ paint, x, y, w, h, rng }) => {
+    const u = w / 64;
+    const band = Math.round(h * 0.3);
+    paint([x, y, w, h - band], {
+      color: 200 + rng.range(-3, 3),
+      rough: 0.07,
+      metal: 0.75,
+      light: litWindow(rng, 0.3),
+    });
+    paint([x, y + h - band, w, band], { color: 236, rough: 0.45, metal: 0.35, light: null });
+    paint([x, y + h - band, w, Math.max(1, Math.round(u))], { color: 210 });
+    paint([x, y, Math.max(1, Math.round(2 * u)), h - band], {
+      color: 150,
+      rough: 0.35,
+      metal: 0.95,
+      light: null,
+    });
   });
 
-export const createResidentialFacade = (anisotropy: number): FacadeTextureSet =>
-  drawFacade('residential', anisotropy, ({ color, emissive, rough, x, y, w, h, rng }) => {
-    color.fillStyle = grey(rng.range(226, 240));
-    color.fillRect(x, y, w, h);
-    const ww = Math.round(w * 0.56);
-    const wh = Math.round(h * 0.56);
-    const wx = x + (w - ww) / 2;
-    const wy = y + Math.round(h * 0.16);
-    // Window frame and glass.
-    color.fillStyle = grey(150);
-    color.fillRect(wx - 3, wy - 3, ww + 6, wh + 8);
-    color.fillStyle = grey(rng.range(58, 80));
-    color.fillRect(wx, wy, ww, wh);
-    color.fillStyle = grey(170);
-    color.fillRect(wx + ww / 2 - 1, wy, 2, wh);
-
-    rough.fillStyle = grey(235);
-    rough.fillRect(x, y, w, h);
-    rough.fillStyle = grey(20);
-    rough.fillRect(wx, wy, ww, wh);
-
-    if (rng.chance(0.3)) {
-      emissive.fillStyle = windowLight(rng);
-      emissive.fillRect(wx, wy, ww, wh);
-      if (rng.chance(0.45)) {
-        // Curtains.
-        emissive.fillStyle = 'rgba(0,0,0,0.6)';
-        emissive.fillRect(wx, wy, ww * rng.range(0.25, 0.5), wh);
-      }
-    }
+/** Residential: light walls with tall glazed windows and balcony doors. */
+export const createResidentialFacade = (px: number, anisotropy: number): FacadeTextureSet =>
+  drawFacade('residential', px, anisotropy, ({ paint, x, y, w, h, rng }) => {
+    const u = w / 64;
+    paint([x, y, w, h], { color: 240, rough: 0.75, metal: 0, light: null });
+    const ww = Math.round(w * 0.72);
+    const wh = Math.round(h * 0.66);
+    const wx = x + Math.round((w - ww) / 2);
+    const wy = y + Math.round(h * 0.12);
+    const frame = Math.max(1, Math.round(2 * u));
+    paint([wx - frame, wy - frame, ww + 2 * frame, wh + 2 * frame], { color: 120, rough: 0.4, metal: 0.6 });
+    paint([wx, wy, ww, wh], {
+      color: 188 + rng.range(-3, 3),
+      rough: 0.06,
+      metal: 0.88,
+      light: litWindow(rng, 0.3),
+    });
+    paint([wx + ww / 2, wy, Math.max(1, Math.round(u)), wh], {
+      color: 150,
+      rough: 0.35,
+      metal: 0.9,
+      light: null,
+    });
   });
 
 /** Asphalt road tile: one repeat covers 16 m of road; lane markings run along U. */

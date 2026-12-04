@@ -9,7 +9,7 @@ import type { BuildingModel, QualityPreset } from '../core/types';
 import type { BuildingMaterialSet } from '../materials/building-materials';
 
 /** Camera distance (m) beyond which a chunk switches to its low-detail geometry. */
-const LOD_DISTANCE: Record<QualityPreset, number> = { low: 0, medium: 650, high: 1500 };
+const LOD_DISTANCE: Record<QualityPreset, number> = { low: 0, medium: 650, high: 2400 };
 
 interface CityBuildingsProps {
   buildings: readonly BuildingModel[];

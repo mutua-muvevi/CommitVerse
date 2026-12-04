@@ -19,7 +19,7 @@ const CONIFER = ['#2f5a36', '#36633b', '#2b4f33', '#3f6b40'];
 /** Keeps a deterministic subset of trees for lower quality presets. */
 const thin = (trees: readonly TreeInstance[], quality: QualityPreset): TreeInstance[] => {
   if (quality === 'high') return [...trees];
-  const keep = quality === 'medium' ? 0.75 : 0.4;
+  const keep = quality === 'medium' ? 0.65 : 0.3;
   return trees.filter((t) => t.tint < keep || t.scale > 1.25);
 };
 

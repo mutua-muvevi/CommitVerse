@@ -112,6 +112,10 @@ export const SceneLighting = ({ bounds, timeOfDay, quality, maxHeight }: SceneLi
         horizon={preset.envHorizon}
         ground={preset.hemisphereGround}
         intensity={preset.environmentIntensity}
+        sunDirection={[sunDirection.x, sunDirection.y, sunDirection.z]}
+        sunColor={preset.sunColor}
+        clouds={preset.clouds}
+        size={quality === 'high' ? 512 : quality === 'medium' ? 256 : 128}
       />
     </>
   );

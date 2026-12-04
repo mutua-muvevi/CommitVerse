@@ -60,7 +60,7 @@ export const Terrain = ({ city, quality }: TerrainProps) => {
   const width = bounds.maxX - bounds.minX;
   const depth = bounds.maxZ - bounds.minZ;
   // A green margin around the street grid, then the island edge and water.
-  const margin = 70;
+  const margin = 45;
   const islandW = width + margin * 2;
   const islandD = depth + margin * 2;
   const receive = quality !== 'low';

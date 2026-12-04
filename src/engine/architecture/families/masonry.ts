@@ -1,6 +1,15 @@
 import type { GeometryBuilder } from '../geometry-builder';
 import { chamferedRectangle, insetPolygon, rectangle, translatePolygon, type Polygon } from '../polygons';
-import { antenna, crownLight, entranceCanopy, parapet, roofGarden, spire, standardRoof } from '../rooftops';
+import {
+  antenna,
+  crownLight,
+  entranceCanopy,
+  parapet,
+  planter,
+  roofGarden,
+  spire,
+  standardRoof,
+} from '../rooftops';
 import { CROWN_LIGHT_THRESHOLD, FLOOR_HEIGHT, type FamilyGenerator } from '../spec';
 
 /**
@@ -62,6 +71,10 @@ export const residentialTower: FamilyGenerator = (b, spec, rng) => {
           b.box('concrete', x, y, z, balconyWidth, 0.25, balconyDepth);
           // Glass balustrade on the outer edge.
           b.box('glass', x, y + 0.25, z + side * (balconyDepth / 2 - 0.05), balconyWidth, 1.05, 0.08);
+          // Greenery: planted balconies on alternating floors.
+          if ((f + (side > 0 ? 0 : 1)) % 2 === 0) {
+            planter(b, x, y + 0.25, z + side * (balconyDepth / 2 - 0.45), balconyWidth * 0.8, 0.6);
+          }
         }
       }
     }

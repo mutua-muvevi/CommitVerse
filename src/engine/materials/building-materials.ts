@@ -2,6 +2,7 @@ import {
   Color,
   DoubleSide,
   MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   type Material,
   type WebGLProgramParametersWithUniforms,
@@ -9,6 +10,7 @@ import {
 import type { MaterialKey } from '../architecture/geometry-builder';
 import type { QualityPreset } from '../core/types';
 import {
+  FACADE_RESOLUTION,
   createGlassFacade,
   createOfficeFacade,
   createResidentialFacade,
@@ -116,23 +118,35 @@ export interface BuildingMaterialSet {
 
 export const createBuildingMaterials = (quality: QualityPreset): BuildingMaterialSet => {
   const uniforms = createCityUniforms();
-  const anisotropy = quality === 'high' ? 8 : quality === 'medium' ? 4 : 1;
+  const anisotropy = quality === 'high' ? 16 : quality === 'medium' ? 8 : 2;
+  const px = FACADE_RESOLUTION[quality];
   const facades: FacadeTextureSet[] = [];
 
-  const facade = (
-    set: FacadeTextureSet,
-    options: { metalness: number; roughness: number; envMapIntensity: number },
-  ) => {
+  interface FacadeOptions {
+    envMapIntensity: number;
+    /** High preset only: a clear-coat layer gives glass a crisp second reflection. */
+    clearcoat?: number;
+  }
+
+  const facade = (set: FacadeTextureSet, { envMapIntensity, clearcoat = 0 }: FacadeOptions) => {
     facades.push(set);
-    const material = new MeshStandardMaterial({
+    const common = {
       map: set.map,
       emissiveMap: set.emissiveMap,
-      roughnessMap: set.roughnessMap,
+      roughnessMap: set.ormMap,
+      metalnessMap: set.ormMap,
+      // The ORM map holds the real values; these scalars only multiply them.
+      roughness: 1,
+      metalness: 1,
       emissive: new Color('#ffffff'),
       emissiveIntensity: 1,
       vertexColors: true,
-      ...options,
-    });
+      envMapIntensity,
+    };
+    const material =
+      quality === 'high' && clearcoat > 0
+        ? new MeshPhysicalMaterial({ ...common, clearcoat, clearcoatRoughness: 0.04 })
+        : new MeshStandardMaterial(common);
     extend(material, uniforms, 'facade');
     return material;
   };
@@ -147,18 +161,14 @@ export const createBuildingMaterials = (quality: QualityPreset): BuildingMateria
   extend(accent, uniforms, 'accent');
 
   const materials: Record<MaterialKey, Material> = {
-    glass: facade(createGlassFacade(anisotropy), { metalness: 0.55, roughness: 1, envMapIntensity: 1.4 }),
-    office: facade(createOfficeFacade(anisotropy), { metalness: 0.08, roughness: 1, envMapIntensity: 0.8 }),
-    residential: facade(createResidentialFacade(anisotropy), {
-      metalness: 0.05,
-      roughness: 1,
-      envMapIntensity: 0.7,
-    }),
-    concrete: plain({ roughness: 0.85, metalness: 0.02 }),
-    metal: plain({ roughness: 0.38, metalness: 0.75, envMapIntensity: 1.1 }),
+    glass: facade(createGlassFacade(px, anisotropy), { envMapIntensity: 1.7, clearcoat: 0.8 }),
+    office: facade(createOfficeFacade(px, anisotropy), { envMapIntensity: 1.4, clearcoat: 0.5 }),
+    residential: facade(createResidentialFacade(px, anisotropy), { envMapIntensity: 1.1 }),
+    concrete: plain({ roughness: 0.7, metalness: 0.05 }),
+    metal: plain({ roughness: 0.28, metalness: 0.85, envMapIntensity: 1.3 }),
     accent,
-    garden: plain({ roughness: 0.95, metalness: 0 }),
-    roof: plain({ roughness: 0.9, metalness: 0.05 }),
+    garden: plain({ roughness: 0.9, metalness: 0 }),
+    roof: plain({ roughness: 0.85, metalness: 0.1 }),
   };
 
   return {
@@ -169,7 +179,7 @@ export const createBuildingMaterials = (quality: QualityPreset): BuildingMateria
       for (const set of facades) {
         set.map.dispose();
         set.emissiveMap.dispose();
-        set.roughnessMap.dispose();
+        set.ormMap.dispose();
       }
     },
   };

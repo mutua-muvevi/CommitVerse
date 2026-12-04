@@ -212,9 +212,9 @@ export const generateCity = (input: CityInput): CityModel => {
       labels: layout.districts.map((d) => ({
         key: d.key,
         text: districtLabel.get(d.key) ?? d.key,
-        x: (d.rect.minX + d.rect.maxX) / 2,
+        x: d.labelPoint.x,
         y: 8,
-        z: d.rect.maxZ - 6,
+        z: d.labelPoint.z,
         color: districtColor.get(d.key) ?? '#ffffff',
         districtKey: d.key,
       })),

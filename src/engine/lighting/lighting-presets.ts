@@ -19,6 +19,8 @@ export interface LightingPreset {
   envHorizon: string;
   sky: 'sky' | 'night';
   exposure: number;
+  /** Cloud cover in reflections, 0..1. */
+  clouds: number;
 }
 
 export const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
@@ -26,18 +28,20 @@ export const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
     sunDirection: [0.55, 0.78, 0.32],
     sunColor: '#fff3df',
     sunIntensity: 2.7,
-    hemisphereSky: '#d4e6ff',
-    hemisphereGround: '#5d5446',
-    hemisphereIntensity: 0.85,
-    fogColor: '#cbd9e6',
-    windowGlow: 0.1,
-    accentGlow: 0.7,
+    hemisphereSky: '#cfe2ff',
+    hemisphereGround: '#4f5a52',
+    hemisphereIntensity: 0.8,
+    fogColor: '#c4d6e8',
+    // No lit windows in daylight: the glass reflects the sky instead.
+    windowGlow: 0,
+    accentGlow: 0.6,
     streetLampGlow: 0.15,
-    environmentIntensity: 0.9,
-    envSky: '#dbe9ff',
-    envHorizon: '#9fb4c8',
+    environmentIntensity: 1,
+    envSky: '#5f9be0',
+    envHorizon: '#d6e6f4',
     sky: 'sky',
     exposure: 1,
+    clouds: 0.55,
   },
   dusk: {
     sunDirection: [-0.75, 0.24, 0.42],
@@ -51,10 +55,11 @@ export const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
     accentGlow: 1.3,
     streetLampGlow: 1.2,
     environmentIntensity: 0.7,
-    envSky: '#6f7fb3',
-    envHorizon: '#f2a173',
+    envSky: '#5f6fae',
+    envHorizon: '#f0a678',
     sky: 'sky',
     exposure: 1.05,
+    clouds: 0.4,
   },
   night: {
     sunDirection: [0.3, 0.8, -0.5],
@@ -72,5 +77,6 @@ export const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
     envHorizon: '#2c2a3f',
     sky: 'night',
     exposure: 1.1,
+    clouds: 0.1,
   },
 };

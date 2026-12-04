@@ -43,6 +43,22 @@ const useThemeClass = (theme: 'dark' | 'light') => {
   }, [theme]);
 };
 
+/**
+ * Optional view settings from the URL, e.g. `?time=night&quality=high`, so a
+ * particular look can be shared. Read once on load.
+ */
+const useUrlViewOptions = () => {
+  const setTimeOfDay = useVisualizationStore((s) => s.setTimeOfDay);
+  const setQuality = useVisualizationStore((s) => s.setQuality);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const time = params.get('time');
+    const quality = params.get('quality');
+    if (time === 'day' || time === 'dusk' || time === 'night') setTimeOfDay(time);
+    if (quality === 'low' || quality === 'medium' || quality === 'high') setQuality(quality);
+  }, [setTimeOfDay, setQuality]);
+};
+
 const MODE_LABELS: Record<CityMode, string> = { repositories: 'Repositories', daily: 'Daily' };
 
 /**
@@ -63,6 +79,7 @@ export const CityShell = ({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(true);
   useThemeClass(store.theme);
+  useUrlViewOptions();
 
   const { resetView } = store;
   useEffect(() => resetView(), [city.seed, resetView]);

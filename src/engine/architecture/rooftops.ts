@@ -87,6 +87,56 @@ export const roofGarden = (b: GeometryBuilder, roof: Polygon, y: number, rng: Rn
   }
 };
 
+/**
+ * Sky garden: a recessed, fully planted double-height floor partway up a
+ * tower, as on Chengdu's and Singapore's green towers. Writes the walls for
+ * [y, y + height] itself, so callers skip that span.
+ */
+export const skyGarden = (
+  b: GeometryBuilder,
+  outer: Polygon,
+  y: number,
+  height: number,
+  rng: Rng,
+  smooth = false,
+): void => {
+  const { minX, maxX, minZ, maxZ } = polygonBounds(outer);
+  const recess = Math.min(2.4, Math.min(maxX - minX, maxZ - minZ) * 0.14);
+  const core = insetPolygon(outer, recess);
+  b.walls('glass', core, y, y + height, { smooth });
+  b.cap('garden', outer, y + 0.3);
+  b.walls('concrete', outer, y, y + 0.3, { facadeUv: false });
+  b.walls('concrete', outer, y + height - 0.6, y + height, { facadeUv: false });
+  // Trees and shrubs along the ledge.
+  const ring = insetPolygon(outer, recess * 0.45);
+  for (let i = 0; i < ring.length; i += 1) {
+    const a = ring[i]!;
+    const c = ring[(i + 1) % ring.length]!;
+    const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    const count = Math.max(1, Math.floor(len / 3.2));
+    for (let k = 0; k < count; k += 1) {
+      const t = (k + 0.5) / count;
+      const x = a[0] + (c[0] - a[0]) * t;
+      const z = a[1] + (c[1] - a[1]) * t;
+      const r = rng.range(0.7, 1.15);
+      b.cone('garden', x, y + 0.3, z, r, r * rng.range(1.6, 2.4), 6);
+    }
+  }
+};
+
+/** Planter box on a balcony. */
+export const planter = (
+  b: GeometryBuilder,
+  x: number,
+  y: number,
+  z: number,
+  width: number,
+  depth: number,
+): void => {
+  b.box('concrete', x, y, z, width, 0.45, depth);
+  b.box('garden', x, y + 0.45, z, width * 0.94, 0.55, depth * 0.85);
+};
+
 /** Entrance canopy over the main door on the building's +Z face. */
 export const entranceCanopy = (b: GeometryBuilder, width: number, depth: number): void => {
   const w = Math.min(9, width * 0.45);

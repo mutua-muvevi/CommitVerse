@@ -9,7 +9,16 @@ import {
   scalePolygon,
   type Polygon,
 } from '../polygons';
-import { antenna, crownLight, entranceCanopy, helipad, parapet, spire, standardRoof } from '../rooftops';
+import {
+  antenna,
+  crownLight,
+  entranceCanopy,
+  helipad,
+  parapet,
+  skyGarden,
+  spire,
+  standardRoof,
+} from '../rooftops';
 import { CROWN_LIGHT_THRESHOLD, FLOOR_HEIGHT, type FamilyGenerator } from '../spec';
 
 /**
@@ -65,9 +74,22 @@ export const glassTower: FamilyGenerator = (b, spec, rng) => {
     : height;
   const upper = hasSetback ? insetPolygon(base, Math.min(width, depth) * 0.12) : base;
 
+  // Optional sky garden in the lower shaft.
+  const gardenY =
+    height > 100 && rng.chance(0.45)
+      ? Math.round((Math.min(setbackY, height) * rng.range(0.45, 0.65)) / FLOOR_HEIGHT) * FLOOR_HEIGHT
+      : null;
+  const gardenH = FLOOR_HEIGHT * 2;
+
   // Stone plinth, then the curtain wall.
   b.walls('concrete', base, 0, plinth, { facadeUv: false });
-  b.walls('glass', insetPolygon(base, 0.15), plinth, setbackY);
+  if (gardenY !== null && gardenY > plinth && gardenY + gardenH < setbackY) {
+    b.walls('glass', insetPolygon(base, 0.15), plinth, gardenY);
+    skyGarden(b, base, gardenY, gardenH, rng);
+    b.walls('glass', insetPolygon(base, 0.15), gardenY + gardenH, setbackY);
+  } else {
+    b.walls('glass', insetPolygon(base, 0.15), plinth, setbackY);
+  }
   if (hasSetback) {
     b.cap('roof', base, setbackY);
     if (detail === 'high') parapet(b, base, setbackY, 1.2, 'metal');
@@ -170,10 +192,20 @@ export const curvedTower: FamilyGenerator = (b, spec, rng) => {
   b.walls('glass', outer, 0, podiumH, { smooth: true });
   b.cap('roof', outer, podiumH);
   if (detail === 'high') parapet(b, outer, podiumH, 1, 'metal');
-  b.walls('glass', shaft, podiumH, deckY, { smooth: true });
+  const gardenY =
+    deckY - podiumH > 60 && rng.chance(0.5)
+      ? Math.round((podiumH + deckY) / 2 / FLOOR_HEIGHT) * FLOOR_HEIGHT
+      : null;
+  if (gardenY !== null) {
+    b.walls('glass', shaft, podiumH, gardenY, { smooth: true });
+    skyGarden(b, shaft, gardenY, FLOOR_HEIGHT * 2, rng, true);
+    b.walls('glass', shaft, gardenY + FLOOR_HEIGHT * 2, deckY, { smooth: true });
+  } else {
+    b.walls('glass', shaft, podiumH, deckY, { smooth: true });
+  }
 
   if (detail === 'high') {
-    slabBands(b, () => shaft, podiumH, deckY, 3);
+    slabBands(b, () => shaft, podiumH, deckY, 8);
     entranceCanopy(b, width, depth);
   }
 

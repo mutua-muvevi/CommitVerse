@@ -105,11 +105,11 @@ export const generatePark = (block: CityBlock, rng: Rng): ParkModel => {
 /** Scatters trees on a jittered grid, avoiding paths, ponds and the fountain. */
 export const scatterParkTrees = (park: ParkModel, rng: Rng, density = 1): TreeInstance[] => {
   const trees: TreeInstance[] = [];
-  const spacing = 7.5 / Math.sqrt(Math.max(0.1, density));
+  const spacing = 9.5 / Math.sqrt(Math.max(0.1, density));
   const { rect } = park;
   for (let z = rect.minZ + 3; z < rect.maxZ - 2; z += spacing) {
     for (let x = rect.minX + 3; x < rect.maxX - 2; x += spacing) {
-      if (!rng.chance(0.78)) continue;
+      if (!rng.chance(0.62)) continue;
       const tx = x + rng.range(-2.2, 2.2);
       const tz = z + rng.range(-2.2, 2.2);
       if (onPath(tx, tz, park.paths, 2.2)) continue;
@@ -121,7 +121,7 @@ export const scatterParkTrees = (park: ParkModel, rng: Rng, density = 1): TreeIn
       trees.push({
         x: tx,
         z: tz,
-        scale: rng.range(0.8, 1.35),
+        scale: rng.range(0.75, 1.15),
         kind: rng.chance(0.3) ? 'conifer' : 'deciduous',
         tint: rng.next(),
       });
@@ -230,7 +230,7 @@ export const generateSquare = (block: CityBlock): ParkModel => {
 /** Waterfront promenade trees in the green margin around the street grid. */
 export const perimeterTrees = (bounds: Rect, rng: Rng): TreeInstance[] => {
   const trees: TreeInstance[] = [];
-  for (const offset of [16, 34, 52]) {
+  for (const offset of [14, 30]) {
     const r = {
       minX: bounds.minX - offset,
       maxX: bounds.maxX + offset,
@@ -245,12 +245,12 @@ export const perimeterTrees = (bounds: Rect, rng: Rng): TreeInstance[] => {
     ];
     for (const side of sides) {
       for (let t = 0; t < side.len; t += rng.range(9, 15)) {
-        if (!rng.chance(offset === 16 ? 0.9 : 0.6)) continue;
+        if (!rng.chance(offset === 14 ? 0.75 : 0.35)) continue;
         trees.push({
           x: side.x0 + side.dx * t + rng.range(-2, 2),
           z: side.z0 + side.dz * t + rng.range(-2, 2),
           scale: rng.range(0.85, 1.4),
-          kind: rng.chance(offset === 16 ? 0.15 : 0.45) ? 'conifer' : 'deciduous',
+          kind: rng.chance(offset === 14 ? 0.15 : 0.45) ? 'conifer' : 'deciduous',
           tint: rng.next(),
         });
       }
