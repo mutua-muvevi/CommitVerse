@@ -65,6 +65,11 @@ describe('repository normalisation', () => {
     });
   });
 
+  it('labels visibility', () => {
+    expect(normalizeRepository(repoNode).visibility).toBe('public');
+    expect(normalizeRepository({ ...repoNode, isPrivate: true }).visibility).toBe('private');
+  });
+
   it('treats a repository without a default branch as having no commits', () => {
     expect(normalizeRepository({ ...repoNode, defaultBranchRef: null }).totalCommits).toBe(0);
   });
@@ -138,6 +143,17 @@ describe('contribution merging', () => {
       commits: 4,
       repositories: [{ name: 'someone/demo', commits: 4 }],
     });
+  });
+
+  it('includes and labels private repositories only for the signed-in owner', () => {
+    const days = mergeContributionWindows(
+      [{ from: '2026-01-01', to: '2026-01-03', data: window() }],
+      '2026-01-01',
+      '2026-01-03',
+      { includePrivate: true },
+    );
+    expect(days[2]!.commits).toBe(9);
+    expect(days[2]!.repositories).toContainEqual({ name: 'someone/secret', commits: 5, private: true });
   });
 
   it('marks truncated breakdowns as unknown rather than under-counting', () => {

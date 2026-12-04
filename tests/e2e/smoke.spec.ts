@@ -28,7 +28,7 @@ test('sample daily city shows range statistics and switches modes', async ({ pag
   await expect(page.getByTestId('city-viewport').locator('canvas')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText('Active days')).toBeVisible();
   await expect(page.getByLabel('Date range')).toHaveValue('recent');
-  await page.getByRole('link', { name: 'Repositories' }).click();
+  await page.getByRole('link', { name: 'Repositories', exact: true }).click();
   await expect(page).toHaveURL(/\/city\/developer$/);
 });
 
@@ -36,6 +36,18 @@ test('an invalid username shows a helpful error page', async ({ page }) => {
   await page.goto('/u/bad--name');
   await expect(page.getByRole('heading', { name: 'No such GitHub user' })).toBeVisible();
   await expect(page.getByLabel('GitHub username')).toBeVisible();
+});
+
+test('the connect page explains permissions before any authorisation', async ({ page }) => {
+  await page.goto('/connect');
+  await expect(page.getByRole('heading', { name: 'Connect private repositories' })).toBeVisible();
+  await expect(page.getByText('No write access of any kind')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Installed GitHub Apps/ })).toBeVisible();
+});
+
+test('signed-out visitors are sent from /me to the connect page', async ({ page }) => {
+  await page.goto('/me');
+  await expect(page).toHaveURL(/\/connect/, { timeout: 30_000 });
 });
 
 test.describe('on a phone', () => {

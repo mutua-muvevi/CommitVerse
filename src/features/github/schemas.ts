@@ -33,6 +33,7 @@ export const GqlRepositorySchema = z.object({
   diskUsage: Nullable(z.number()),
   isFork: z.boolean(),
   isArchived: z.boolean(),
+  isPrivate: z.boolean().optional().default(false),
   createdAt: z.string(),
   updatedAt: z.string(),
   pushedAt: Nullable(z.string()),

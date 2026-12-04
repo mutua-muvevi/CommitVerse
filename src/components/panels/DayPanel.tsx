@@ -103,7 +103,12 @@ export const DayPanel = ({ day, building, metric, login, source, onClose, onInsp
                       {r.name}
                     </a>
                   )}
-                  <span className="shrink-0 text-xs text-zinc-500 tabular-nums">
+                  {r.private && (
+                    <span className="shrink-0 rounded-full bg-amber-400/15 px-1.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                      Private
+                    </span>
+                  )}
+                  <span className="ml-auto shrink-0 text-xs text-zinc-500 tabular-nums">
                     {r.commits} commit{r.commits === 1 ? '' : 's'}
                   </span>
                 </li>

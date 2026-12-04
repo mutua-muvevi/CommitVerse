@@ -13,6 +13,7 @@ import { DataSourceSchema } from './repository';
 export const DayRepositorySchema = z.object({
   name: z.string().min(1),
   commits: z.number().int().nonnegative(),
+  private: z.boolean().optional(),
 });
 
 export const DailyActivitySchema = z.object({

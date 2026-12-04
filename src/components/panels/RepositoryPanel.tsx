@@ -97,7 +97,13 @@ export const RepositoryPanel = ({
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <h2 className="truncate text-lg font-semibold">{repository.name}</h2>
-          {source === 'sample' && <Badge tone="amber">Sample</Badge>}
+          {source === 'sample' ? (
+            <Badge tone="amber">Sample</Badge>
+          ) : (
+            <Badge tone={repository.visibility === 'private' ? 'amber' : 'neutral'}>
+              {repository.visibility === 'private' ? '🔒 Private' : 'Public'}
+            </Badge>
+          )}
           {repository.isArchived && <Badge>Archived</Badge>}
         </div>
         <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">

@@ -137,7 +137,38 @@ The 3D engine is a lazy chunk (~270 KB gzipped, mostly three.js). drei's
 rendered once through `PMREMGenerator`), which removed the HDR / EXR / gain-map
 loaders from the bundle.
 
+### 12. Private repositories: temporary GitHub App sessions
+
+- **Why a GitHub App:** a classic OAuth App can only read private repositories
+  through the `repo` scope, which also grants write access to all of them. A
+  GitHub App declares read-only _Contents_ and _Metadata_, and the user picks
+  which repositories it can see.
+- **Flow:** `/connect` explains what is shared, then `/api/auth/github/start`
+  sets a one-time `state` (encrypted cookie, 10 minutes) and sends the user to
+  GitHub (install or authorise). `/api/auth/github/callback` checks `state` in
+  constant time, exchanges the code, reads the login and sets the session.
+- **Session:** `{ token, login, expiresAt }` sealed with AES-256-GCM (key derived
+  from `SESSION_SECRET`) in an httpOnly, SameSite=Lax, Secure-in-production
+  cookie that expires with the token (8 hours or less). No database, no refresh
+  token, nothing stored on the server. Tampered or foreign cookies fail to decrypt.
+- **Data:** `/me` and `/me/daily` call `connection()` (always per request), use
+  the user's token and are never cached. Public loaders still pass
+  `privacy: PUBLIC` and additionally drop any `isPrivate` repository.
+- **Disconnect:** a POST (so it can't be triggered by a cross-site link) that
+  revokes the token through `DELETE /applications/{client_id}/token` and clears
+  the cookies.
+- **Post-login redirects** accept same-site paths only.
+
+### 13. Responsive layout
+
+The shell adapts by breakpoint: on phones the mode controls move behind an
+_Options_ sheet, details open as a bottom sheet, the legend starts collapsed,
+the camera bar is compact, and overview cameras pull back on portrait screens
+(`portraitFactor`). Touch gestures go to the 3D camera (`touch-action: none`).
+Phones, touch devices and machines with four or fewer cores start on the low
+preset.
+
 ## Not built yet
 
-Temporary authorisation (private repositories), the database layer, the combined universe, the repository (file-level) city and the
+The database layer, the combined universe, the repository (file-level) city and the
 historical time machine are planned. See the roadmap in the README.

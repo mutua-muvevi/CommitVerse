@@ -8,6 +8,7 @@ import type { CityModel } from '@/engine/core/types';
 import { useVisualizationStore } from '@/stores/visualization-store';
 import type { DataSource } from '@/types/repository';
 import { CameraBar } from '../navigation/CameraBar';
+import { ConnectPrivateLink } from '../navigation/AccountControls';
 import { CreatorCredit } from '../navigation/CreatorCredit';
 import { SettingsPanel } from '../panels/SettingsPanel';
 import { Badge, Button, Panel } from '../ui/primitives';
@@ -35,6 +36,8 @@ export interface CityShellProps {
   legend?: ReactNode;
   /** Detail panel for the selected building, if any. */
   detail?: ReactNode;
+  /** Account controls (signed-in pages). Public pages show "Connect private repositories". */
+  account?: ReactNode;
 }
 
 const useThemeClass = (theme: 'dark' | 'light') => {
@@ -84,6 +87,7 @@ export const CityShell = ({
   controls,
   legend,
   detail,
+  account,
 }: CityShellProps) => {
   const store = useVisualizationStore();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -173,6 +177,7 @@ export const CityShell = ({
               </div>
               {modeNav}
               {controls && <div className="hidden md:contents">{controls}</div>}
+              {account ?? <ConnectPrivateLink className="max-md:hidden" />}
               {controls && (
                 <Button
                   className="px-2 py-1 text-xs md:hidden"
@@ -187,6 +192,7 @@ export const CityShell = ({
               <Panel className="flex max-w-[calc(100vw-1rem)] flex-wrap items-center gap-2 p-2 md:hidden">
                 <span className="w-full text-xs text-zinc-500">{summary}</span>
                 {controls}
+                {!account && <ConnectPrivateLink />}
               </Panel>
             )}
           </div>

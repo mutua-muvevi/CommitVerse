@@ -31,6 +31,8 @@ export const RepositorySummarySchema = z.object({
   /** Commits on the default branch; null when the provider did not report it. */
   totalCommits: z.number().int().nonnegative().nullable(),
   sizeKb: z.number().nonnegative(),
+  /** Private repositories only appear for a signed-in owner, and are labelled as such. */
+  visibility: z.enum(['public', 'private']),
   isFork: z.boolean(),
   isArchived: z.boolean(),
   createdAt: z.iso.datetime(),

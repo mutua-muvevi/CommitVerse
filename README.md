@@ -106,7 +106,40 @@ Open http://localhost:3000. The sample cities work straight away.
 3. Restart `yarn dev` and enter any username.
 
 The token is used only on the server and never sent to the browser.
-CommitVerse only requests public data.
+CommitVerse only requests public data with it.
+
+### Private repositories (optional)
+
+Visitors can include their private repositories by connecting a **GitHub App**
+for a few hours. A GitHub App (unlike a classic OAuth App, whose `repo` scope
+grants read _and write_ to every private repository) gets only the read-only
+permissions below, and each user chooses which repositories it may see.
+
+1. Create the app at [github.com/settings/apps/new](https://github.com/settings/apps/new):
+   - **Homepage URL:** your site, e.g. `https://commitverse.example.com`
+   - **Callback URL:** `https://<your-site>/api/auth/github/callback`
+     (add `http://localhost:3000/api/auth/github/callback` for local development)
+   - ✅ **Expire user authorization tokens**
+   - ✅ **Request user authorization (OAuth) during installation**
+   - **Webhook:** untick _Active_
+   - **Repository permissions:** _Contents → Read-only_ (Metadata read-only is added automatically). Nothing else.
+   - **Where can this GitHub App be installed?** _Any account_, so others can use your site.
+2. After creating it, note the **Client ID**, generate a **client secret**, and
+   note the app's URL name (`github.com/apps/<slug>`).
+3. Set `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_SLUG` and
+   `SESSION_SECRET` (`openssl rand -base64 48`) in `.env.local` or in your host's
+   environment settings.
+
+How it protects users:
+
+- The user token is kept only in an AES-256-GCM encrypted, httpOnly cookie. Browser
+  JavaScript cannot read it, the server stores nothing, and it expires after 8 hours.
+  No refresh token is kept.
+- Private data is fetched per request and never cached for other visitors.
+- Repositories are labelled **Public** or **Private**, and private ones can be
+  hidden before sharing a screenshot.
+- **Disconnect** revokes the token at GitHub immediately. The `/connect` page
+  explains how to uninstall the app or revoke it entirely.
 
 ### Scripts
 
@@ -139,6 +172,7 @@ src/
 │   ├── materials/          procedural textures and shader-extended materials
 │   ├── buildings/ roads/ terrain/ lighting/ camera/ districts/   renderers
 ├── features/               data providers → normalised CityInput
+│   ├── auth/               GitHub App sign-in, encrypted session cookies
 │   ├── github/             server-only GraphQL client, cached loaders, normalisation
 │   ├── repository-skyline/ repositories → districts and towers
 │   └── daily-skyline/      days → calendar blocks, metrics, statistics

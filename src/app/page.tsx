@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { CREATOR, CreatorCredit } from '@/components/navigation/CreatorCredit';
+import { ConnectPrivateLink } from '@/components/navigation/AccountControls';
 import { UsernameForm } from '@/components/navigation/UsernameForm';
 
 const MODES = [
@@ -57,6 +58,7 @@ const HomePage = () => (
       </p>
       <div className="mt-10 space-y-4">
         <UsernameForm autoFocus />
+        <ConnectPrivateLink className="-ml-2" />
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
           Public data only, no sign-in needed. Or explore the sample city:{' '}
           <Link

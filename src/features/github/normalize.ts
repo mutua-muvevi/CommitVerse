@@ -29,6 +29,7 @@ export const normalizeRepository = (node: GqlRepository): RepositorySummary =>
     // Commits on the default branch (all authors). Empty repositories have no default branch.
     totalCommits: node.defaultBranchRef ? (node.defaultBranchRef.target?.history?.totalCount ?? null) : 0,
     sizeKb: node.diskUsage ?? 0,
+    visibility: node.isPrivate ? 'private' : 'public',
     isFork: node.isFork,
     isArchived: node.isArchived,
     createdAt: new Date(node.createdAt).toISOString(),
@@ -78,7 +79,9 @@ export const mergeContributionWindows = (
   windows: ReadonlyArray<{ from: string; to: string; data: ContributionWindow }>,
   from: string,
   to: string,
+  { includePrivate = false }: { includePrivate?: boolean } = {},
 ): DailyActivity[] => {
+  const privateRepos = new Set<string>();
   const days = new Map<string, DayAccumulator>();
   const count = daysBetween(from, to) + 1;
   for (let i = 0; i < count; i += 1) {
@@ -111,7 +114,8 @@ export const mergeContributionWindows = (
     };
 
     for (const entry of data.commitContributionsByRepository) {
-      if (entry.repository.isPrivate) continue;
+      if (entry.repository.isPrivate && !includePrivate) continue;
+      if (entry.repository.isPrivate) privateRepos.add(entry.repository.nameWithOwner);
       if (entry.contributions.pageInfo.hasNextPage) flag('commits');
       for (const node of entry.contributions.nodes) {
         if (!inWindow(node.occurredAt.slice(0, 10))) continue;
@@ -149,7 +153,7 @@ export const mergeContributionWindows = (
     repositories: acc.incomplete.commits
       ? null
       : [...acc.repositories.entries()]
-          .map(([name, commits]) => ({ name, commits }))
+          .map(([name, commits]) => ({ name, commits, ...(privateRepos.has(name) ? { private: true } : {}) }))
           .sort((a, b) => b.commits - a.commits),
   }));
 };

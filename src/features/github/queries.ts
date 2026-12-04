@@ -1,11 +1,11 @@
 /**
- * GraphQL queries. Only public data is requested: repositories are filtered
- * with `privacy: PUBLIC`, and private repositories in contribution data are
- * dropped during normalisation.
+ * GraphQL queries. Public lookups pass `privacy: PUBLIC` and drop private
+ * repositories from contribution data; only a signed-in owner's own session
+ * includes private ones.
  */
 
 export const REPOSITORIES_QUERY = /* GraphQL */ `
-  query CommitVerseRepositories($login: String!, $after: String) {
+  query CommitVerseRepositories($login: String!, $after: String, $privacy: RepositoryPrivacy) {
     user(login: $login) {
       login
       name
@@ -15,7 +15,7 @@ export const REPOSITORIES_QUERY = /* GraphQL */ `
         first: 50
         after: $after
         ownerAffiliations: OWNER
-        privacy: PUBLIC
+        privacy: $privacy
         isFork: false
         orderBy: { field: PUSHED_AT, direction: DESC }
       ) {
@@ -61,6 +61,7 @@ export const REPOSITORIES_QUERY = /* GraphQL */ `
           diskUsage
           isFork
           isArchived
+          isPrivate
           createdAt
           updatedAt
           pushedAt

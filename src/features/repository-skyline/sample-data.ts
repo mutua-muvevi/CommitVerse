@@ -144,6 +144,7 @@ const buildRepository = ([
     openPullRequests: rng.int(0, 6),
     totalCommits,
     sizeKb: Math.round(bytesPrimary / 1024 + rng.range(50, 30_000)),
+    visibility: 'public',
     isFork: false,
     isArchived: daysSincePush > 700 && rng.chance(0.5),
     createdAt: isoDaysBefore(reference, ageDays),

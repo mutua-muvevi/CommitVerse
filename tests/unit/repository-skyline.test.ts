@@ -20,6 +20,7 @@ const repo = (overrides: Partial<RepositorySummary> = {}): RepositorySummary => 
   openPullRequests: 0,
   totalCommits: 10,
   sizeKb: 100,
+  visibility: 'public',
   isFork: false,
   isArchived: false,
   createdAt: '2025-01-01T00:00:00.000Z',

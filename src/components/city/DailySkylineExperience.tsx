@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { generateCity } from '@/engine/generation/generate-city';
 import { MONTH_NAMES, formatDay } from '@/features/daily-skyline/calendar';
 import { DAILY_METRICS, METRIC_INFO, type DailyMetric } from '@/features/daily-skyline/metrics';
@@ -147,10 +147,12 @@ export const DailySkylineExperience = ({
   dataset,
   modeLinks,
   avatarUrl = null,
+  account,
 }: {
   dataset: ContributionDataset;
   modeLinks: Record<CityMode, string>;
   avatarUrl?: string | null;
+  account?: ReactNode;
 }) => {
   const metric = useVisualizationStore((s) => s.dailyMetric);
   const setMetric = useVisualizationStore((s) => s.setDailyMetric);
@@ -184,6 +186,7 @@ export const DailySkylineExperience = ({
       city={city}
       mode="daily"
       modeLinks={modeLinks}
+      account={account}
       developer={{
         login: dataset.login,
         displayName: dataset.displayName,
