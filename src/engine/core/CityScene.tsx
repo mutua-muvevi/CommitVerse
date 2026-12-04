@@ -2,12 +2,12 @@
 
 import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ACESFilmicToneMapping, SRGBColorSpace } from 'three';
 import { CityBuildings } from '../buildings/CityBuildings';
 import { CameraRig } from '../camera/CameraRig';
 import type { CameraCommand } from '../camera/presets';
-import { DistrictLabels, HoverLabel } from '../districts/DistrictLabels';
+import { CityLabels, HoverLabel } from '../districts/DistrictLabels';
 import { LIGHTING_PRESETS } from '../lighting/lighting-presets';
 import { SceneLighting } from '../lighting/SceneLighting';
 import { createBuildingMaterials, type BuildingMaterialSet } from '../materials/building-materials';
@@ -129,7 +129,7 @@ const SceneContents = (props: CitySceneProps) => {
         onSelect={(i) => onSelect(i)}
         onInspect={onInspect}
       />
-      {props.showLabels && <DistrictLabels districts={city.districts} hidden={hiddenDistricts} />}
+      {props.showLabels && <CityLabels labels={city.labels} hidden={hiddenDistricts} />}
       <HoverLabel building={hovered} />
       <CameraRig city={city} command={props.cameraCommand} />
     </>
@@ -149,6 +149,10 @@ const DPR_RANGE: Record<QualityPreset, [number, number]> = {
 export const CityScene = (props: CitySceneProps) => {
   const [min, max] = DPR_RANGE[props.quality];
   const [dpr, setDpr] = useState(max);
+  const dprRef = useRef(dpr);
+  useEffect(() => {
+    dprRef.current = dpr;
+  }, [dpr]);
   // Reset the resolution whenever the user picks a different preset.
   const [presetSeen, setPresetSeen] = useState(props.quality);
   if (presetSeen !== props.quality) {
@@ -156,15 +160,16 @@ export const CityScene = (props: CitySceneProps) => {
     setDpr(max);
   }
 
-  const antialias = props.quality !== 'low';
+  // Antialiasing can only be chosen when the WebGL context is created. Recreating the
+  // context to toggle it is fragile on some drivers, so it is fixed from the first preset.
+  const [antialias] = useState(props.quality !== 'low');
   // Weak GPUs can lose the WebGL context (for example out of video memory on the high preset).
   // When that happens the canvas is recreated and the app is asked to step quality down.
   const [contextGeneration, setContextGeneration] = useState(0);
 
   return (
     <Canvas
-      // Antialiasing is fixed when the WebGL context is created, so switching it recreates the canvas.
-      key={`${antialias ? 'aa' : 'no-aa'}-${contextGeneration}`}
+      key={contextGeneration}
       shadows={props.quality === 'low' ? false : 'percentage'}
       dpr={dpr}
       camera={{ fov: 45, near: 0.5, far: 40000, position: [600, 500, 900] }}
@@ -186,9 +191,13 @@ export const CityScene = (props: CitySceneProps) => {
     >
       {/* Dynamic quality: lower the resolution when the frame rate drops, raise it when it recovers. */}
       <PerformanceMonitor
-        onDecline={() => setDpr((d) => Math.max(min, Math.round((d - 0.25) * 100) / 100))}
-        onIncline={() => setDpr((d) => Math.min(max, Math.round((d + 0.25) * 100) / 100))}
-        flipflops={4}
+        onDecline={() => {
+          // Already at the lowest resolution and still too slow: ask for a cheaper preset.
+          if (dprRef.current <= min) props.onPerformanceFallback?.();
+          else setDpr(Math.max(min, Math.round((dprRef.current - 0.25) * 100) / 100));
+        }}
+        onIncline={() => setDpr(Math.min(max, Math.round((dprRef.current + 0.25) * 100) / 100))}
+        flipflops={6}
         onFallback={() => props.onPerformanceFallback?.()}
       />
       <SceneContents {...props} />

@@ -42,7 +42,30 @@ export interface CityEntityInput {
   complexity: number;
   /** Optional families the data layer prefers; the engine still enforces height rules. */
   preferredFamilies?: readonly ArchitecturalFamily[];
+  /** Fixed position for the `slots` layout: a cell of one of the layout's blocks. */
+  slot?: { block: string; column: number; row: number };
 }
+
+/**
+ * A block of fixed lots for the `slots` layout, for example one calendar month
+ * (columns = weeks, rows = days of the week). Blocks with the same `band` sit
+ * side by side along a street; bands are stacked along avenues.
+ */
+export interface SlotBlockInput {
+  key: string;
+  label: string;
+  band: number;
+  columns: number;
+  rows: number;
+  /** District (for colour, legend and filtering) this block belongs to. */
+  districtKey: string;
+}
+
+export type LayoutInput =
+  /** Packs districts into a street grid; the tallest buildings gather at district centres. */
+  | { kind: 'districts' }
+  /** Every entity sits at a fixed slot inside a fixed block (chronological layouts). */
+  | { kind: 'slots'; blocks: readonly SlotBlockInput[] };
 
 export interface HeightScaleConfig {
   /** Height of the smallest non-zero building, in metres. */
@@ -59,6 +82,8 @@ export interface CityInput {
   districts: readonly DistrictInput[];
   entities: readonly CityEntityInput[];
   heightScale?: Partial<HeightScaleConfig>;
+  /** Defaults to `districts`. */
+  layout?: LayoutInput;
 }
 
 export interface BuildingPalette {
@@ -179,8 +204,20 @@ export interface DistrictModel {
   buildingCount: number;
 }
 
+/** A text label floating over the city (district names, month names, …). */
+export interface CityLabel {
+  key: string;
+  text: string;
+  x: number;
+  y: number;
+  z: number;
+  color: string;
+  districtKey: string;
+}
+
 export interface CityModel {
   seed: string;
+  layout: LayoutInput['kind'];
   /** Extent of blocks and roads. */
   bounds: Rect;
   blocks: CityBlock[];
@@ -193,6 +230,9 @@ export interface CityModel {
   buildings: BuildingModel[];
   /** Entity ids that intentionally produced no building (for example zero activity). */
   flatEntityIds: string[];
+  /** Flat lawn lots (zero-activity days, unused lots). */
+  lawns: Rect[];
+  labels: CityLabel[];
   maxBuildingHeight: number;
 }
 

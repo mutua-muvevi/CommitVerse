@@ -33,6 +33,16 @@ const ISO_FOV = 16;
 export const aerialPose = (city: CityModel): CameraPose => {
   const { cx, cz, radius } = cityFrame(city);
   const h = city.maxBuildingHeight;
+  const halfWidth = (city.bounds.maxX - city.bounds.minX) / 2;
+  const halfDepth = (city.bounds.maxZ - city.bounds.minZ) / 2;
+  if (halfWidth > halfDepth * 1.6) {
+    // Long, street-like cities (a daily timeline): look along the front, slightly from the side.
+    return {
+      position: [cx + halfWidth * 0.2, halfWidth * 0.6 + h * 1.2, cz + halfDepth + halfWidth * 1.05],
+      target: [cx, h * 0.12, cz],
+      fov: 45,
+    };
+  }
   return {
     position: [cx + radius * 0.85, radius * 0.95 + h * 1.1, cz + radius * 1.45],
     target: [cx, h * 0.18, cz],

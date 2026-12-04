@@ -1,24 +1,24 @@
 'use client';
 
-import type { BuildingModel, DistrictModel } from '../core/types';
+import type { BuildingModel, CityLabel } from '../core/types';
 import { LabelSprite } from './LabelSprite';
 
-/** Floating district names near the front edge of each district. */
-export const DistrictLabels = ({
-  districts,
+/** Floating labels: district names, or month names in a calendar city. */
+export const CityLabels = ({
+  labels,
   hidden,
 }: {
-  districts: readonly DistrictModel[];
+  labels: readonly CityLabel[];
   hidden: ReadonlySet<string>;
 }) => (
   <>
-    {districts.map((d) => (
+    {labels.map((label) => (
       <LabelSprite
-        key={d.key}
-        text={d.label}
-        dotColor={d.color}
-        position={[(d.rect.minX + d.rect.maxX) / 2, 8, d.rect.maxZ - 6]}
-        opacity={hidden.has(d.key) ? 0.4 : 1}
+        key={label.key}
+        text={label.text}
+        dotColor={label.color}
+        position={[label.x, label.y, label.z]}
+        opacity={hidden.has(label.districtKey) ? 0.4 : 1}
       />
     ))}
   </>

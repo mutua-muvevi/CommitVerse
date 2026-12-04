@@ -86,8 +86,8 @@ export const generatePark = (block: CityBlock, rng: Rng): ParkModel => {
     pond = {
       x: cx + qx * quadrant * 0.5,
       z: cz + qz * quadrant * 0.5,
-      radiusX: quadrant * rng.range(0.28, 0.36),
-      radiusZ: quadrant * rng.range(0.24, 0.34),
+      radiusX: Math.min(16, quadrant * rng.range(0.28, 0.36)),
+      radiusZ: Math.min(14, quadrant * rng.range(0.24, 0.34)),
     };
   }
 
@@ -150,9 +150,17 @@ export const pocketParkTrees = (lot: Rect, rng: Rng): TreeInstance[] => {
   return trees;
 };
 
+/** Positions along an edge: lamps every ~22 m starting 10 m in, trees halfway between lamps. */
+export const edgeStops = (length: number): { lamps: number[]; trees: number[] } => {
+  const lamps: number[] = [];
+  for (let t = 10; t <= length - 8; t += 22) lamps.push(t);
+  const trees = lamps.slice(1).map((t, i) => (t + lamps[i]!) / 2);
+  return { lamps, trees };
+};
+
 /**
- * Street trees and lamps along every block edge, on the sidewalk.
- * Positions along each 64 m edge alternate lamp / tree and stay clear of corners.
+ * Street trees and lamps along every block edge, on the sidewalk, clear of
+ * the corners. Lamps and trees alternate.
  */
 export const generateStreetFurniture = (
   blocks: readonly CityBlock[],
@@ -162,24 +170,25 @@ export const generateStreetFurniture = (
   const trees: TreeInstance[] = [];
   const lights: StreetLightInstance[] = [];
   const inset = 1.2;
-  const lampStops = [10, 32, 54];
-  const treeStops = [21, 43];
 
   for (const block of blocks) {
     const { rect } = block;
-    // Four edges: [start, direction, inward normal, rotation facing the road]
+    const width = rect.maxX - rect.minX;
+    const depth = rect.maxZ - rect.minZ;
+    // [start, direction, length, rotation facing the road]
     const edges = [
-      { sx: rect.minX, sz: rect.minZ + inset, dx: 1, dz: 0, rot: Math.PI }, // north edge, road at -Z
-      { sx: rect.minX, sz: rect.maxZ - inset, dx: 1, dz: 0, rot: 0 }, // south edge, road at +Z
-      { sx: rect.minX + inset, sz: rect.minZ, dx: 0, dz: 1, rot: -Math.PI / 2 }, // west edge, road at -X
-      { sx: rect.maxX - inset, sz: rect.minZ, dx: 0, dz: 1, rot: Math.PI / 2 }, // east edge, road at +X
+      { sx: rect.minX, sz: rect.minZ + inset, dx: 1, dz: 0, len: width, rot: Math.PI }, // road at -Z
+      { sx: rect.minX, sz: rect.maxZ - inset, dx: 1, dz: 0, len: width, rot: 0 }, // road at +Z
+      { sx: rect.minX + inset, sz: rect.minZ, dx: 0, dz: 1, len: depth, rot: -Math.PI / 2 }, // road at -X
+      { sx: rect.maxX - inset, sz: rect.minZ, dx: 0, dz: 1, len: depth, rot: Math.PI / 2 }, // road at +X
     ];
     for (const edge of edges) {
-      for (const t of lampStops) {
+      const stops = edgeStops(edge.len);
+      for (const t of stops.lamps) {
         lights.push({ x: edge.sx + edge.dx * t, z: edge.sz + edge.dz * t, rotation: edge.rot });
       }
       if (block.kind === 'park') continue; // parks already have their own trees
-      for (const t of treeStops) {
+      for (const t of stops.trees) {
         if (!rng.chance(0.85 * treeDensity)) continue;
         trees.push({
           x: edge.sx + edge.dx * t,

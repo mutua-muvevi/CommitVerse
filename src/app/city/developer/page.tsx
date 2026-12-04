@@ -6,10 +6,12 @@ export const metadata: Metadata = {
   title: 'Repository Skyline · CommitVerse',
 };
 
-/**
- * Repository Skyline for the built-in sample developer. GitHub-backed data
- * (username lookup and temporary authorisation) arrives in Milestone 6.
- */
-const DeveloperCityPage = () => <RepositorySkylineExperience dataset={createSampleDataset()} />;
+/** Repository Skyline for the built-in sample developer. */
+const SampleRepositoriesPage = () => (
+  <RepositorySkylineExperience
+    dataset={createSampleDataset()}
+    modeLinks={{ repositories: '/city/developer', daily: '/city/daily' }}
+  />
+);
 
-export default DeveloperCityPage;
+export default SampleRepositoriesPage;

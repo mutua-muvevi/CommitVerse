@@ -93,6 +93,9 @@ export const buildTerrainGeometry = (city: CityModel): TerrainGeometry => {
     slab.dispose();
   }
 
+  // Flat lawn lots: days without activity, lots nobody built on.
+  for (const area of city.lawns) lawn.push(planeXZ(area, CURB_HEIGHT + 0.02, 8));
+
   for (const park of city.parks) {
     for (const area of park.lawns) lawn.push(planeXZ(area, CURB_HEIGHT + 0.02, 8));
     for (const path of park.paths) paths.push(planeXZ(path, CURB_HEIGHT + 0.04, 4));
