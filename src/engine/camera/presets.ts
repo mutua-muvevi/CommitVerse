@@ -26,11 +26,29 @@ const cityFrame = (city: CityModel) => {
   return { cx, cz, radius: Math.max(radius, 80) };
 };
 
+/**
+ * Portrait screens (phones) see less of the city sideways, so overview poses
+ * pull back further from their target. 1 for landscape screens.
+ */
+export const portraitFactor = (aspect: number): number => (aspect >= 1 ? 1 : Math.pow(1 / aspect, 0.85));
+
+/** Moves a pose's camera along its viewing direction, away from the target. */
+const pullBack = (pose: CameraPose, factor: number): CameraPose => {
+  if (factor === 1) return pose;
+  const [px, py, pz] = pose.position;
+  const [tx, ty, tz] = pose.target;
+  return {
+    ...pose,
+    position: [tx + (px - tx) * factor, ty + (py - ty) * factor, tz + (pz - tz) * factor],
+  };
+};
+
 /** True isometric angles: 45° azimuth, ~35.26° elevation. */
 const ISO_ELEVATION = Math.atan(1 / Math.SQRT2);
 const ISO_FOV = 16;
 
-export const aerialPose = (city: CityModel): CameraPose => {
+export const aerialPose = (city: CityModel, aspect = 16 / 9): CameraPose => {
+  if (aspect < 1) return pullBack(aerialPose(city), portraitFactor(aspect));
   const { cx, cz, radius } = cityFrame(city);
   const h = city.maxBuildingHeight;
   const halfWidth = (city.bounds.maxX - city.bounds.minX) / 2;
@@ -123,12 +141,13 @@ export const poseFor = (
   command: CameraCommand,
   city: CityModel,
   from?: [number, number, number],
+  aspect = 16 / 9,
 ): CameraPose | null => {
   switch (command.preset) {
     case 'aerial':
-      return aerialPose(city);
+      return pullBack(aerialPose(city), portraitFactor(aspect));
     case 'isometric':
-      return isometricPose(city);
+      return pullBack(isometricPose(city), portraitFactor(aspect));
     case 'street':
       return streetPose(city);
     case 'inspect': {

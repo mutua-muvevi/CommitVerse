@@ -13,7 +13,7 @@ interface DistrictLegendProps {
 
 /** District list doubling as a filter: hidden districts fade to grey in the city. */
 export const DistrictLegend = ({ districts, hidden, onToggle, onShowAll }: DistrictLegendProps) => (
-  <Panel className="w-64 p-3">
+  <Panel className="w-[min(16rem,calc(100vw-1rem))] p-3">
     <div className="mb-2 flex items-center justify-between">
       <Label>Districts</Label>
       {hidden.size > 0 && (

@@ -18,7 +18,7 @@ test('username form rejects invalid input without navigating', async ({ page }) 
 test('sample repository city renders a 3D canvas and labels sample data', async ({ page }) => {
   await page.goto('/city/developer');
   await expect(page.getByTestId('city-viewport').locator('canvas')).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText('Sample data')).toBeVisible();
+  await expect(page.getByText('Sample', { exact: true })).toBeVisible();
   await expect(page.getByText('JavaScript & TypeScript')).toBeVisible();
   await expect(page.getByText('Created by')).toContainText('Joseph Muvevi');
 });
@@ -36,4 +36,20 @@ test('an invalid username shows a helpful error page', async ({ page }) => {
   await page.goto('/u/bad--name');
   await expect(page.getByRole('heading', { name: 'No such GitHub user' })).toBeVisible();
   await expect(page.getByLabel('GitHub username')).toBeVisible();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('the city fits the screen and options open in a sheet', async ({ page }) => {
+    await page.goto('/city/daily');
+    await expect(page.getByTestId('city-viewport').locator('canvas')).toBeVisible({ timeout: 60_000 });
+    // Range controls live behind "Options" on small screens.
+    await page.getByRole('button', { name: 'Options' }).click();
+    await expect(page.getByLabel('Date range').last()).toBeVisible();
+    // The camera bar stays inside the viewport.
+    const bar = await page.getByRole('button', { name: 'Street' }).boundingBox();
+    expect(bar).not.toBeNull();
+    expect(bar!.x + bar!.width).toBeLessThanOrEqual(390);
+  });
 });

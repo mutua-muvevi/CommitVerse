@@ -2,6 +2,7 @@
 
 import type { QualityPreset, TimeOfDay } from '@/engine/core/types';
 import type { UiTheme } from '@/stores/visualization-store';
+import { CreatorCredit } from '../navigation/CreatorCredit';
 import { Label, Panel, SegmentedControl } from '../ui/primitives';
 
 const TIME_OPTIONS = [
@@ -33,7 +34,7 @@ interface SettingsPanelProps {
 }
 
 export const SettingsPanel = (props: SettingsPanelProps) => (
-  <Panel className="w-64 space-y-3 p-3">
+  <Panel className="w-[min(16rem,calc(100vw-1rem))] space-y-3 p-3">
     <div className="space-y-1.5">
       <Label>Lighting</Label>
       <SegmentedControl
@@ -74,6 +75,9 @@ export const SettingsPanel = (props: SettingsPanelProps) => (
           Labels
         </label>
       </div>
+    </div>
+    <div className="border-t border-black/5 pt-2 text-xs lg:hidden dark:border-white/10">
+      <CreatorCredit />
     </div>
   </Panel>
 );

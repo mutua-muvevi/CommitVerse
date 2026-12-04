@@ -47,7 +47,7 @@ const HomePage = () => (
       <p className="mb-4 text-sm font-medium tracking-widest text-amber-600 uppercase dark:text-amber-300">
         Your code. Your city. Your legacy.
       </p>
-      <h1 className="max-w-3xl text-5xl leading-[1.05] font-semibold tracking-tight sm:text-6xl">
+      <h1 className="max-w-3xl text-4xl leading-[1.05] font-semibold tracking-tight sm:text-6xl">
         Turn your development history into a city you can walk through.
       </h1>
       <p className="mt-6 max-w-2xl text-lg leading-relaxed text-zinc-600 dark:text-zinc-400">

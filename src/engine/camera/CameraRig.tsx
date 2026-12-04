@@ -99,7 +99,7 @@ export const CameraRig = ({ city, command }: CameraRigProps) => {
 
   // Frame the whole city whenever a new city is loaded.
   useEffect(() => {
-    apply(aerialPose(city), false);
+    apply(aerialPose(city, camera instanceof PerspectiveCamera ? camera.aspect : 16 / 9), false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city]);
 
@@ -112,7 +112,12 @@ export const CameraRig = ({ city, command }: CameraRigProps) => {
       0,
       camera.position.z - target.z,
     ];
-    const pose = poseFor(command, city, direction);
+    const pose = poseFor(
+      command,
+      city,
+      direction,
+      camera instanceof PerspectiveCamera ? camera.aspect : 16 / 9,
+    );
     if (pose) apply(pose, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [command?.nonce]);

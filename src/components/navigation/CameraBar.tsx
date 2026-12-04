@@ -3,11 +3,11 @@
 import type { CameraPreset } from '@/engine/camera/presets';
 import { Button, Panel } from '../ui/primitives';
 
-const VIEWS: ReadonlyArray<{ preset: CameraPreset; label: string; title: string }> = [
-  { preset: 'aerial', label: 'Aerial', title: 'Overview of the whole city' },
-  { preset: 'isometric', label: 'Isometric', title: 'Isometric-style telephoto view' },
-  { preset: 'street', label: 'Street', title: 'Eye level at the foot of the tallest tower' },
-  { preset: 'inspect', label: 'Inspect', title: 'Orbit the selected building' },
+const VIEWS: ReadonlyArray<{ preset: CameraPreset; label: string; short: string; title: string }> = [
+  { preset: 'aerial', label: 'Aerial', short: 'Aerial', title: 'Overview of the whole city' },
+  { preset: 'isometric', label: 'Isometric', short: 'Iso', title: 'Isometric-style telephoto view' },
+  { preset: 'street', label: 'Street', short: 'Street', title: 'Eye level at the foot of the tallest tower' },
+  { preset: 'inspect', label: 'Inspect', short: 'Inspect', title: 'Orbit the selected building' },
 ];
 
 export const CameraBar = ({
@@ -22,11 +22,13 @@ export const CameraBar = ({
       {VIEWS.map((v) => (
         <Button
           key={v.preset}
+          className="px-2 text-xs sm:px-3 sm:text-sm"
           title={v.preset === 'inspect' && !canInspect ? 'Select a building first' : v.title}
           disabled={v.preset === 'inspect' && !canInspect}
           onClick={() => onView(v.preset)}
         >
-          {v.label}
+          <span className="sm:hidden">{v.short}</span>
+          <span className="max-sm:hidden">{v.label}</span>
         </Button>
       ))}
     </div>

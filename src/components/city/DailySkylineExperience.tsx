@@ -208,7 +208,7 @@ export const DailySkylineExperience = ({
         </div>
       }
       legend={
-        <Panel className="w-72 space-y-3 p-3">
+        <Panel className="max-h-[50vh] w-[min(18rem,calc(100vw-1rem))] space-y-3 overflow-y-auto p-3">
           <div>
             <Label>{METRIC_INFO[effectiveMetric].label}</Label>
             <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">

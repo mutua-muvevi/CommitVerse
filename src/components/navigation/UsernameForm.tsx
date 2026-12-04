@@ -37,7 +37,7 @@ export const UsernameForm = ({
       <div
         className={`flex flex-wrap items-center gap-2 rounded-2xl border border-black/10 bg-white/70 p-1.5 shadow-lg shadow-black/5 backdrop-blur dark:border-white/10 dark:bg-white/[0.04] ${compact ? '' : 'sm:flex-nowrap'}`}
       >
-        <span className="pl-3 text-zinc-400" aria-hidden>
+        <span className="hidden pl-3 text-zinc-400 sm:inline" aria-hidden>
           github.com/
         </span>
         <input
@@ -49,7 +49,7 @@ export const UsernameForm = ({
           autoFocus={autoFocus}
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none placeholder:text-zinc-400"
+          className="min-w-0 flex-1 bg-transparent py-2 pl-3 text-base outline-none placeholder:text-zinc-400 sm:pl-0"
         />
         <button
           type="submit"
