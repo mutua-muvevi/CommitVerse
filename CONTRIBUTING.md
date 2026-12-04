@@ -9,6 +9,7 @@ Thanks for helping build CommitVerse, created by
 yarn install
 yarn dev          # http://localhost:3000
 yarn check        # typecheck + lint + unit tests
+yarn test:e2e     # browser smoke tests (Playwright; PW_CHANNEL=chrome to use installed Chrome)
 ```
 
 ## Ground rules
