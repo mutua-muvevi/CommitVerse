@@ -75,6 +75,18 @@ export const CameraRig = ({ city, command }: CameraRigProps) => {
 
   const extent = Math.max(city.bounds.maxX - city.bounds.minX, city.bounds.maxZ - city.bounds.minZ);
 
+  // Scale the near plane with viewing distance: keeps depth precision high enough that
+  // distant ground layers do not z-fight, while still allowing street-level close-ups.
+  useFrame(() => {
+    const c = controls.current;
+    if (!(camera instanceof PerspectiveCamera) || !c) return;
+    const near = Math.min(20, Math.max(0.5, c.distance * 0.01));
+    if (Math.abs(camera.near - near) / near > 0.1) {
+      camera.near = near;
+      camera.updateProjectionMatrix();
+    }
+  });
+
   const apply = (pose: CameraPose, animate: boolean) => {
     const c = controls.current;
     if (!c) return;

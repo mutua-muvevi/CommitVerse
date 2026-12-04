@@ -1,18 +1,19 @@
 import Link from 'next/link';
 import { CREATOR, CreatorCredit } from '@/components/navigation/CreatorCredit';
+import { UsernameForm } from '@/components/navigation/UsernameForm';
 
 const MODES = [
   {
     title: 'Repository Skyline',
     body: 'One repository, one skyscraper. Height from commits, footprint from size, lights from recent activity.',
-    status: 'Available with sample data',
+    status: 'Available',
     available: true,
   },
   {
     title: 'Daily Contribution Skyline',
-    body: 'One calendar day, one lot. Days without activity stay flat ground; productive days become towers.',
-    status: 'Planned: Milestone 4',
-    available: false,
+    body: 'One calendar day, one lot. Months are city blocks, weeks run Monday to Sunday, and quiet days stay flat lawn.',
+    status: 'Available',
+    available: true,
   },
   {
     title: 'Developer Universe',
@@ -54,16 +55,24 @@ const HomePage = () => (
         skyscrapers for projects, lights for recent work. Open source, privacy-conscious, and deterministic:
         the same history always builds the same city.
       </p>
-      <div className="mt-10 flex flex-wrap items-center gap-4">
-        <Link
-          href="/city/developer"
-          className="rounded-2xl bg-zinc-900 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-black/20 transition hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
-        >
-          Explore the sample city →
-        </Link>
-        <span className="text-sm text-zinc-500 dark:text-zinc-400">
-          GitHub username lookup and temporary sign-in are on the roadmap (Milestone 6).
-        </span>
+      <div className="mt-10 space-y-4">
+        <UsernameForm autoFocus />
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          Public data only, no sign-in needed. Or explore the sample city:{' '}
+          <Link
+            href="/city/developer"
+            className="font-medium text-zinc-900 underline-offset-4 hover:underline dark:text-white"
+          >
+            repositories
+          </Link>{' '}
+          ·{' '}
+          <Link
+            href="/city/daily"
+            className="font-medium text-zinc-900 underline-offset-4 hover:underline dark:text-white"
+          >
+            daily skyline
+          </Link>
+        </p>
       </div>
 
       <div className="mt-16 grid gap-4 sm:grid-cols-3">

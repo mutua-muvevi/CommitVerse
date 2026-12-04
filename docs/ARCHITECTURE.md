@@ -100,8 +100,44 @@ district filter, camera commands). The 3D canvas is loaded with
 `react-hooks/immutability` is disabled for `src/engine/**/*.tsx` only: React
 Three Fiber mutates three.js objects inside effects and frame loops by design.
 
+### 9. Two layout strategies
+
+`CityInput.layout` selects how lots are found:
+
+- `districts` (Repository Skyline): districts are shelf-packed on a regular
+  80 m grid, tallest buildings at district centres.
+- `slots` (Daily Skyline): the data layer names a block, column and row for
+  every entity. Blocks of the same band sit side by side along a street; bands
+  are stacked along avenues; shorter bands end in a park. The daily feature
+  maps months to blocks (Monday-start week columns × weekday rows), six months
+  per band. Entities with zero magnitude get a lawn lot instead of a building.
+
+### 10. GitHub data
+
+`src/features/github` is the only code that talks to GitHub, and it is
+server-only (`import 'server-only'`).
+
+- GraphQL with a server token (`GITHUB_TOKEN`). Repositories are requested with
+  `privacy: PUBLIC`, forks excluded, 50 per page up to 200.
+- Contributions are fetched in windows of at most 90 days, four at a time. A
+  window that short never needs nested pagination of per-repository daily
+  commit lists. Private repositories in the response are skipped. If a
+  PR / issue / review list is truncated, that field becomes `null` (unknown)
+  for the window's days instead of being under-counted.
+- Responses are validated with Zod, normalised by pure functions (unit-tested
+  with fixtures) and cached with `'use cache'` + `cacheLife('hours')`. Failures
+  are returned as values and cached for seconds only.
+- Pages under `/u/[login]` render a static shell immediately and stream the
+  city in when the data arrives.
+
+### 11. Bundle
+
+The 3D engine is a lazy chunk (~270 KB gzipped, mostly three.js). drei's
+`<Environment>` was replaced by `ProceduralEnvironment` (a gradient sky dome
+rendered once through `PMREMGenerator`), which removed the HDR / EXR / gain-map
+loaders from the bundle.
+
 ## Not built yet
 
-GitHub integration, temporary authorisation, the database layer, the daily
-skyline, the combined universe, the repository (file-level) city and the
+Temporary authorisation (private repositories), the database layer, the combined universe, the repository (file-level) city and the
 historical time machine are planned. See the roadmap in the README.

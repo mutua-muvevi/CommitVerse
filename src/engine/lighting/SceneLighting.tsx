@@ -1,12 +1,13 @@
 'use client';
 
-import { Environment, Lightformer, Sky, Stars } from '@react-three/drei';
+import { Sky, Stars } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Color, Fog, Vector3, type DirectionalLight } from 'three';
 import type { Rect } from '../core/math';
 import type { QualityPreset, TimeOfDay } from '../core/types';
 import { LIGHTING_PRESETS } from './lighting-presets';
+import { ProceduralEnvironment } from './ProceduralEnvironment';
 
 interface SceneLightingProps {
   bounds: Rect;
@@ -16,9 +17,8 @@ interface SceneLightingProps {
 }
 
 /**
- * Sun, sky, fog and image-based lighting. Reflections come from a tiny
- * environment map rendered once from light-formers, so no HDR file is
- * downloaded.
+ * Sun, sky, fog and image-based lighting. Reflections come from a procedural
+ * environment map, so no HDR file is downloaded.
  */
 export const SceneLighting = ({ bounds, timeOfDay, quality, maxHeight }: SceneLightingProps) => {
   const preset = LIGHTING_PRESETS[timeOfDay];
@@ -107,61 +107,12 @@ export const SceneLighting = ({ bounds, timeOfDay, quality, maxHeight }: SceneLi
         shadow-normalBias={1.6}
       />
 
-      <Environment
-        key={timeOfDay}
-        resolution={quality === 'high' ? 256 : 128}
-        frames={1}
-        environmentIntensity={preset.environmentIntensity}
-      >
-        {/* Bright sky dome above, horizon band, dark ground: enough for convincing glass. */}
-        <Lightformer
-          form="rect"
-          intensity={2.2}
-          color={preset.envSky}
-          position={[0, 40, 0]}
-          rotation-x={Math.PI / 2}
-          scale={[200, 200, 1]}
-        />
-        <Lightformer
-          form="ring"
-          intensity={1.4}
-          color={preset.envHorizon}
-          position={[0, 4, 0]}
-          scale={[60, 60, 1]}
-          rotation-x={Math.PI / 2}
-        />
-        <Lightformer
-          form="rect"
-          intensity={1.6}
-          color={preset.envHorizon}
-          position={[0, 6, -60]}
-          scale={[200, 14, 1]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={1.2}
-          color={preset.envHorizon}
-          position={[60, 6, 0]}
-          rotation-y={-Math.PI / 2}
-          scale={[200, 14, 1]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={0.9}
-          color={preset.envSky}
-          position={[-60, 10, 0]}
-          rotation-y={Math.PI / 2}
-          scale={[200, 20, 1]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={1.1}
-          color={preset.envHorizon}
-          position={[0, 8, 60]}
-          rotation-y={Math.PI}
-          scale={[200, 16, 1]}
-        />
-      </Environment>
+      <ProceduralEnvironment
+        sky={preset.envSky}
+        horizon={preset.envHorizon}
+        ground={preset.hemisphereGround}
+        intensity={preset.environmentIntensity}
+      />
     </>
   );
 };

@@ -71,7 +71,7 @@ export const Terrain = ({ city, quality }: TerrainProps) => {
         <planeGeometry args={[Math.max(islandW, islandD) * 12, Math.max(islandW, islandD) * 12]} />
         <primitive object={materials.sea} attach="material" />
       </mesh>
-      <mesh position={[cx, -1.6, cz]}>
+      <mesh position={[cx, -1.9, cz]}>
         <boxGeometry args={[islandW + 4, 3, islandD + 4]} />
         <primitive object={materials.embankment} attach="material" />
       </mesh>
